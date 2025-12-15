@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Список читателей</title>
+</head>
+<body>
+<h1>Читатели</h1>
+
+<table border="1">
+    <tr>
+        <th>Имя пользователя</th>
+        <th>Полное имя</th>
+        <th>Роль</th>
+        <th>Выданные книги</th>
+    </tr>
+    <tr th:each="user : ${users}">
+        <td th:text="${user.username}"></td>
+        <td th:text="${user.fullName}"></td>
+        <td th:text="${user.role}"></td>
+        <td>
+            <span th:each="book : ${user.issuedBookIds}" th:text="${book} + ' '"></span>
+        </td>
+    </tr>
+</table>
+
+<a th:href="@{/librarian/books}">Назад к книгам</a>
+<a th:href="@{/librarian/menu}">Назад в меню</a>|
+<a th:href="@{/logout}">Выйти</a>
+</body>
+</html>

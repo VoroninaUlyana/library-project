@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Аккаунт пользователя</title>
+    <!-- Подключаем Bootstrap для красоты -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+            <h4 class="mb-0">Профиль пользователя</h4>
+        </div>
+        <div class="card-body">
+            <!-- Верхняя часть: Информация о пользователе -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h5 th:text="${user.fullName}" class="fw-bold"></h5>
+                    <p class="text-muted mb-1">Логин: <span th:text="${user.username}"></span></p>
+                    <p class="text-muted mb-1">Роль: <span class="badge bg-secondary" th:text="${user.role}"></span></p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <!-- Используем новые методы для форматирования даты -->
+                    <p class="mb-1">📅 Дата регистрации: <strong th:text="${user.getRegistrationDateFormatted()}"></strong></p>
+                    <p class="mb-1">🕒 Последний вход: <strong th:text="${user.getLastLoginFormatted()}"></strong></p>
+                </div>
+            </div>
+
+            <!-- Блок Челленджа (Цель) -->
+            <div class="card mb-4 border-info" th:if="${!isLibrarian}">
+                <div class="card-body">
+                    <h5 class="card-title">🎯 Литературный вызов</h5>
+
+                    <!-- Если цель не стоит -->
+                    <div th:if="${user.readingGoal == 0}">
+                        <form th:action="@{/reader/updateGoal}" method="post" class="row g-2 align-items-center">
+                            <div class="col-auto">
+                                <label>Сколько книг прочитать за год?</label>
+                            </div>
+                            <div class="col-auto">
+                                <input type="number" name="goal" class="form-control form-control-sm" style="width: 80px;" value="10">
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-sm btn-info text-white">Поставить цель</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Если цель стоит -->
+                    <div th:if="${user.readingGoal > 0}">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Прогресс: <span th:text="${#lists.size(user.bookHistory)}">0</span> из <span th:text="${user.readingGoal}">20</span></span>
+                            <span th:text="${user.getProgressPercent()} + '%'">0%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-info progress-bar-striped progress-bar-animated"
+                                 role="progressbar"
+                                 th:style="'width: ' + ${user.getProgressPercent()} + '%'">
+                            </div>
+                        </div>
+                        <div class="mt-2 text-end">
+                            <form th:action="@{/reader/updateGoal}" method="post" style="display:inline;">
+                                <input type="hidden" name="goal" value="0">
+                                <button type="submit" class="btn btn-link btn-sm text-muted p-0">Сбросить цель</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок Ачивок и Лидерборда (Две колонки) -->
+            <div class="row mb-4" th:if="${!isLibrarian}">
+                <!-- АЧИВКИ -->
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-warning text-dark">
+                            🏆 Мои достижения
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex align-items-center" th:each="ach : ${achievements}">
+                                <span class="fs-2 me-3" th:text="${ach.icon}">🏆</span>
+                                <div>
+                                    <strong th:text="${ach.title}">Название</strong>
+                                    <div class="small text-muted" th:text="${ach.description}">Описание</div>
+                                </div>
+                                <span class="ms-auto badge"
+                                      th:classappend="${ach.unlocked} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${ach.unlocked} ? 'Получено' : 'Закрыто'">Статус</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- ЛИДЕРБОРД -->
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-danger text-white">
+                            🔥 Топ-5 Читателей
+                        </div>
+                        <table class="table table-sm mb-0">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Имя</th>
+                                <th>Книг</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="u, stat : ${leaderboard}"
+                                th:classappend="${u.username == user.username} ? 'table-warning fw-bold'">
+                                <td th:text="${stat.count}">1</td>
+                                <td th:text="${u.fullName}">Имя</td>
+                                <td th:text="${#lists.size(u.bookHistory)}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <h5 class="border-bottom pb-2 mt-4">📖 История книг</h5>
+
+            <!-- Если история пуста -->
+            <div th:if="${#lists.isEmpty(user.bookHistory)}" class="alert alert-light border text-center">
+                История книг пуста.
+            </div>
+
+            <!-- Таблица истории -->
+            <div class="table-responsive" th:unless="${#lists.isEmpty(user.bookHistory)}">
+                <table class="table table-hover table-bordered align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Книга</th>
+                        <th>Дата выдачи</th>
+                        <th>Дата возврата</th>
+                        <th>Статус</th>
+                        <!-- Колонка Действия видна ТОЛЬКО библиотекарю -->
+                        <th th:if="${isLibrarian}" style="width: 150px;">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="record : ${user.bookHistory}">
+                        <!-- Название книги -->
+                        <td th:text="${record.bookTitle}" class="fw-bold"></td>
+
+                        <!-- Даты -->
+                        <td th:text="${record.getFormattedIssueDate()}"></td>
+                        <td th:text="${record.getFormattedReturnDate()}"></td>
+
+                        <!-- Статус (На руках / Возвращена) -->
+                        <td>
+                            <span th:if="${record.returnDate == null}" class="badge bg-warning text-dark">На руках</span>
+                            <span th:if="${record.returnDate != null}" class="badge bg-success">Возвращена</span>
+                        </td>
+
+                        <!-- КНОПКА ВОЗВРАТА (Только для библиотекаря) -->
+                        <td th:if="${isLibrarian}">
+                            <!-- Кнопка появляется только если книга еще не возвращена -->
+                            <div th:if="${record.returnDate == null}">
+                                <form th:action="@{/librarian/returnBookFromProfile}" method="post">
+                                    <input type="hidden" name="username" th:value="${user.username}"/>
+                                    <input type="hidden" name="title" th:value="${record.bookTitle}"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                                        ✅ Вернуть
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Кнопки навигации -->
+            <div class="mt-4 d-flex justify-content-between">
+                <!-- Блок навигации для Библиотекаря -->
+                <div th:if="${isLibrarian}">
+                    <a th:href="@{/librarian/readers}" class="btn btn-outline-dark">⬅ К списку читателей</a>
+                    <a th:href="@{/librarian/menu}" class="btn btn-primary">В меню библиотекаря</a>
+                </div>
+
+                <!-- Блок навигации для Читателя -->
+                <div th:unless="${isLibrarian}">
+                    <a th:href="@{/reader/books}" class="btn btn-success">В каталог книг</a>
+                    <a th:href="@{/reader/menu}" class="btn btn-primary">В меню</a>
+                </div>
+
+                <a th:href="@{/logout}" class="btn btn-danger">Выйти</a>
+            </div>
+        </div>
+    </div>
+    <div class="mt-5 mb-5" th:if="${!isLibrarian}">
+        <h4 class="border-bottom pb-2">💡 Вам может понравиться</h4>
+
+        <div th:if="${#lists.isEmpty(recommendations)}" class="text-muted">
+            Пока нет персональных рекомендаций. Больше читайте!
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-3 g-4" th:unless="${#lists.isEmpty(recommendations)}">
+            <div class="col" th:each="rec : ${recommendations}">
+                <div class="card h-100 border-warning">
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${rec.title}">Название</h5>
+                        <h6 class="card-subtitle mb-2 text-muted" th:text="${rec.author}">Автор</h6>
+                        <p class="card-text small">
+                            Жанр: <span th:text="${rec.category}"></span><br>
+                            Цена: <span th:text="${rec.price}"></span>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-warning text-center">
+                        <span class="badge bg-warning text-dark">Рекомендуем</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
