@@ -60,6 +60,14 @@
                 <span th:if="${book.availableQuantity > 0}" class="badge bg-success" th:text="${book.availableQuantity} + ' шт.'"></span>
                 <span th:if="${book.availableQuantity == 0}" class="badge bg-danger">Нет</span>
             </td>
+            <td>
+                <form th:if="${book.availableQuantity > 0}"
+                      th:action="@{/reader/orderBook}" method="post">
+                    <input type="hidden" name="bookTitle" th:value="${book.title}">
+                    <button type="submit" class="btn btn-sm btn-outline-warning">Заказать книгу</button>
+                </form>
+                <span th:if="${book.availableQuantity <= 0}" class="text-danger">Недоступна</span>
+            </td>
         </tr>
         </tbody>
     </table>
