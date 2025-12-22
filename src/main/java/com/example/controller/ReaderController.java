@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import com.example.service.RecommendationService;
 import com.example.service.GamificationService;
+import java.util.concurrent.ExecutorService;
 
 @Controller
 @RequestMapping("/reader")
@@ -21,12 +22,14 @@ public class ReaderController {
     private final UserService userService;
     private final RecommendationService recommendationService;
     private final GamificationService gamificationService;
+    private final ExecutorService executorService;
 
-    public ReaderController(BookService bookService, UserService userService, RecommendationService recommendationService, GamificationService gamificationService) {
+    public ReaderController(BookService bookService, UserService userService, RecommendationService recommendationService, GamificationService gamificationService, ExecutorService readerExecutorService) {
         this.bookService = bookService;
         this.userService = userService;
         this.recommendationService = recommendationService;
         this.gamificationService = gamificationService;
+        this.executorService = readerExecutorService;
     }
 
     @GetMapping("/books")
@@ -84,5 +87,13 @@ public class ReaderController {
             bookService.orderBookAsync(bookTitle, principal.getName(), userService);
         }
         return "redirect:/reader/account";
+    }
+
+    @GetMapping("/menu")
+    public String readerMenu(Principal principal) {
+        executorService.submit(() -> {
+            System.out.println("Сессия пользователя " + principal.getName() + " обслуживается потоком: " + Thread.currentThread().getName());
+        });
+        return "reader";
     }
 }

@@ -8,7 +8,4 @@ public class MenuController {
 
     @GetMapping("/librarian/menu")
     public String librarianMenu() { return "librarian"; }
-
-    @GetMapping("/reader/menu")
-    public String readerMenu() { return "reader"; }
 }
