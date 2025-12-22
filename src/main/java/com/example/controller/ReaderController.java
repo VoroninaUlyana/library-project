@@ -78,4 +78,11 @@ public class ReaderController {
         userService.updateGoal(p.getName(), goal);
         return "redirect:/reader/account";
     }
+    @PostMapping("/orderBook")
+    public String orderBook(@RequestParam String bookTitle, Principal principal) {
+        if (principal != null) {
+            bookService.orderBookAsync(bookTitle, principal.getName(), userService);
+        }
+        return "redirect:/reader/account";
+    }
 }

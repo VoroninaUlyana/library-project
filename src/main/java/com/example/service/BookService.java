@@ -5,15 +5,18 @@ import com.example.repository.BookRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 
 @Service
 @Transactional
 public class BookService {
 
     private final BookRepository bookRepository;
+    private final ExecutorService executorService;
 
-    public BookService(BookRepository bookRepository) {
+    public BookService(BookRepository bookRepository, ExecutorService executorService) {
         this.bookRepository = bookRepository;
+        this.executorService = executorService;
     }
 
     public List<Book> getAllBooks() {
@@ -59,6 +62,23 @@ public class BookService {
                 return;
             }
         }
+    }
+
+    public void orderBookAsync(String title, String username, UserService userService) {
+        executorService.submit(() -> {
+            try {
+                System.out.println("Поток " + Thread.currentThread().getName() + " начал обработку заказа для: " + username);
+                Thread.sleep(7000);
+
+                boolean success = issueBook(title);
+                if (success) {
+                    userService.addIssuedBookToUser(username, title);
+                    System.out.println("Книга '" + title + "' выдана пользователю " + username + " потоком " + Thread.currentThread().getName());
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
     }
 }
 
